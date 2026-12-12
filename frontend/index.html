@@ -1,0 +1,591 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Klinik Terintegrasi — Antrean &amp; Rekam Kunjungan</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div class="rail-brand">
+        <div class="rail-code">SISTEM TERINTEGRASI · KEL. 5</div>
+        <div class="rail-name">Klinik &amp; Puskesmas</div>
+        <div class="rail-meta">Antrean Cloud · Rekam Lokal</div>
+      </div>
+
+      <nav class="rail-nav" aria-label="Menu utama">
+        <button class="nav-item active" data-tab="display" type="button">
+          <span class="nav-num">01</span>
+          <span>Layar Antrean</span>
+        </button>
+        <button class="nav-item" data-tab="loket" type="button">
+          <span class="nav-num">02</span>
+          <span>Loket Pendaftaran</span>
+        </button>
+        <button class="nav-item" data-tab="dokter" type="button">
+          <span class="nav-num">03</span>
+          <span>Ruang Periksa</span>
+        </button>
+        <button class="nav-item" data-tab="monitor" type="button">
+          <span class="nav-num">04</span>
+          <span>Log Integrasi</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <div class="rail-status-group">
+          <button id="pill-antrean" class="rail-status" type="button" title="Status Service Antrean">
+            <span id="dot-antrean" class="sq-dot"></span>
+            <div>
+              <div class="rail-status-title">Service Antrean</div>
+              <div id="meta-antrean" class="rail-status-sub">memeriksa...</div>
+            </div>
+          </button>
+          <button id="pill-rekam" class="rail-status" type="button" title="Status Service Rekam Kunjungan">
+            <span id="dot-rekam" class="sq-dot"></span>
+            <div>
+              <div class="rail-status-title">Service Rekam</div>
+              <div id="meta-rekam" class="rail-status-sub">memeriksa...</div>
+            </div>
+          </button>
+        </div>
+
+        <div class="rail-controls">
+          <label class="rail-field">
+            <span>Tanggal (WIB)</span>
+            <input id="global-date" type="date" />
+          </label>
+          <div class="rail-btn-row">
+            <button id="btn-settings" class="rail-btn" type="button">Koneksi</button>
+            <button id="btn-autorefresh" class="rail-btn" type="button">Auto: ON</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="page-head">
+        <div>
+          <div id="page-kicker" class="kicker">DISPLAY RUANG TUNGGU · SERVICE ANTREAN</div>
+          <h1 id="page-title" class="page-title">Layar Pemanggilan Antrean</h1>
+        </div>
+        <div class="head-right">
+          <div class="clock-block">
+            <div id="live-clock" class="clock-time">--:--:--</div>
+            <div id="live-date-text" class="clock-date">Memuat...</div>
+          </div>
+          <button id="btn-refresh" class="btn btn-quiet btn-sm" type="button">Muat Ulang</button>
+          <button id="btn-tv-mode" class="btn btn-ink btn-sm" type="button">Layar Penuh</button>
+        </div>
+      </header>
+
+      <!-- TAB 1: LAYAR ANTREAN -->
+      <section id="tab-display" class="panel active">
+        <div class="summary-bar">
+          <div class="summary-cell">
+            <span class="summary-label">Menunggu</span>
+            <strong id="stat-menunggu" class="summary-num">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Dipanggil</span>
+            <strong id="stat-dipanggil" class="summary-num accent-signal">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Selesai</span>
+            <strong id="stat-selesai" class="summary-num accent-ok">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Batal</span>
+            <strong id="stat-batal" class="summary-num accent-muted">0</strong>
+          </div>
+        </div>
+
+        <div id="poli-display-grid" class="board-grid">
+          <div class="empty-block">Memuat daftar poli &amp; antrean...</div>
+        </div>
+
+        <div class="sheet mt-24">
+          <div class="sheet-head">
+            <div>
+              <h2>Antrean Tanggal Terpilih</h2>
+              <p class="sub">Sumber data: Service Antrean (<span id="label-antrean-host" class="mono"></span>).</p>
+            </div>
+            <div class="filter-group">
+              <select id="display-filter-poli" class="control control-sm">
+                <option value="">Semua Poli</option>
+              </select>
+              <select id="display-filter-status" class="control control-sm">
+                <option value="">Semua Status</option>
+                <option value="menunggu">menunggu</option>
+                <option value="dipanggil">dipanggil</option>
+                <option value="selesai">selesai</option>
+                <option value="batal">batal</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>Nomor</th>
+                  <th>Poli</th>
+                  <th>Pasien</th>
+                  <th>Keluhan</th>
+                  <th>Status</th>
+                  <th>Waktu</th>
+                </tr>
+              </thead>
+              <tbody id="display-antrean-tbody">
+                <tr><td colspan="6" class="empty-row">Memuat antrean...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: LOKET PENDAFTARAN -->
+      <section id="tab-loket" class="panel">
+        <div class="route-bar">
+          <span class="route-tag">ALUR LOKET</span>
+          <span>Browser → <code>POST /api/pasien</code> &amp; <code>POST /api/antrean</code> → <strong>Service Antrean (Cloud / Supabase)</strong></span>
+        </div>
+
+        <div class="split-2">
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Ambil Nomor Antrean</h2>
+                <p class="sub">Nomor dibuat otomatis per poli per hari (format <code>A-001</code>).</p>
+              </div>
+            </div>
+            <form id="form-antrean" class="form-grid">
+              <label class="field">
+                <span>Pasien Terdaftar</span>
+                <select id="antrean-pasien" class="control" required>
+                  <option value="">-- Pilih pasien --</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Poli Tujuan</span>
+                <select id="antrean-poli" class="control" required>
+                  <option value="">-- Pilih poli --</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Keluhan Utama</span>
+                <input id="antrean-keluhan" class="control" type="text" placeholder="Demam 3 hari, batuk dan pilek" />
+              </label>
+              <div class="form-foot">
+                <button class="btn btn-primary" type="submit">Cetak Nomor Antrean</button>
+              </div>
+            </form>
+
+            <div id="ticket-preview" class="slip hidden">
+              <div class="slip-head">
+                <span>TIKET ANTREAN KLINIK</span>
+                <span id="ticket-date" class="mono"></span>
+              </div>
+              <div id="ticket-number" class="slip-nomor">A-001</div>
+              <div id="ticket-detail" class="slip-meta"></div>
+            </div>
+          </div>
+
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Daftarkan Pasien Baru</h2>
+                <p class="sub"><code>no_rm</code> dibuat otomatis bila dikosongkan. NIK divalidasi 16 digit.</p>
+              </div>
+              <button id="btn-fill-sample-pasien" class="btn btn-quiet btn-xs" type="button">Isi Contoh</button>
+            </div>
+            <form id="form-pasien" class="form-grid">
+              <div class="row-2">
+                <label class="field">
+                  <span>Nama Lengkap *</span>
+                  <input id="pasien-nama" class="control" type="text" required placeholder="Budi Santoso" />
+                </label>
+                <label class="field">
+                  <span>NIK (16 digit)</span>
+                  <input id="pasien-nik" class="control mono" type="text" maxlength="16" pattern="[0-9]{16}" placeholder="3201010101900001" />
+                </label>
+              </div>
+              <div class="row-3">
+                <label class="field">
+                  <span>Jenis Kelamin *</span>
+                  <select id="pasien-jk" class="control" required>
+                    <option value="L">L — Laki-laki</option>
+                    <option value="P">P — Perempuan</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Tanggal Lahir</span>
+                  <input id="pasien-tgl" class="control mono" type="date" />
+                </label>
+                <label class="field">
+                  <span>No. HP</span>
+                  <input id="pasien-hp" class="control mono" type="text" placeholder="081234567890" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Alamat</span>
+                <input id="pasien-alamat" class="control" type="text" placeholder="Jl. Merdeka No. 1, Bandung" />
+              </label>
+              <div class="form-foot">
+                <button class="btn btn-primary" type="submit">Simpan Pasien</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="split-wide mt-24">
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Direktori Pasien</h2>
+                <p class="sub">Tersimpan di database Service Antrean.</p>
+              </div>
+              <input id="search-pasien" class="control control-sm" type="search" placeholder="Cari nama, NIK, No. RM..." />
+            </div>
+            <div class="table-scroll">
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th>No. RM</th>
+                    <th>Nama &amp; NIK</th>
+                    <th>JK / Lahir</th>
+                    <th class="col-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="pasien-tbody">
+                  <tr><td colspan="4" class="empty-row">Memuat data pasien...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Master Poli</h2>
+                <p class="sub">Kode prefix nomor antrean.</p>
+              </div>
+            </div>
+            <form id="form-poli" class="inline-form">
+              <input id="poli-kode" class="control control-sm mono" style="width:74px" type="text" maxlength="3" required placeholder="Kode" />
+              <input id="poli-nama" class="control control-sm" style="flex:1" type="text" required placeholder="Nama poli baru" />
+              <button class="btn btn-primary btn-sm" type="submit">Tambah</button>
+            </form>
+            <div class="table-scroll mt-14">
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th>Kode</th>
+                    <th>Nama Poli</th>
+                    <th class="col-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="poli-tbody">
+                  <tr><td colspan="3" class="empty-row">Memuat poli...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: RUANG PERIKSA DOKTER -->
+      <section id="tab-dokter" class="panel">
+        <div class="route-bar">
+          <span class="route-tag route-tag-int">INTEGRASI REST</span>
+          <span>Browser → <strong>Service Rekam (Lokal SQLite)</strong> → <code>GET / POST / PUT / DELETE</code> → <strong>Service Antrean (Cloud)</strong></span>
+        </div>
+
+        <div id="rekam-offline-banner" class="notice notice-warn hidden">
+          <div>
+            <strong>Service Rekam belum aktif di <span id="offline-rekam-url" class="mono"></span>.</strong>
+            Jalankan <code>npm run rekam</code> untuk mengaktifkan pemanggilan dokter, rekam SQLite, dan log integrasi.
+          </div>
+        </div>
+
+        <div class="split-2">
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Panggil Pasien</h2>
+                <p class="sub">Meneruskan <code>POST /api/antrean/panggil-berikutnya</code> lewat Service Rekam.</p>
+              </div>
+            </div>
+            <div class="call-row">
+              <select id="dokter-poli" class="control">
+                <option value="">-- Pilih poli --</option>
+              </select>
+              <button id="btn-panggil-berikutnya" class="btn btn-signal" type="button">Panggil Berikutnya</button>
+            </div>
+
+            <div class="section-label mt-20">Sedang Dipanggil (Siap Diperiksa)</div>
+            <div id="dipanggil-list" class="queue-list">
+              <div class="empty-block">Belum ada antrean berstatus dipanggil.</div>
+            </div>
+
+            <div class="section-label mt-20">Antrean Menunggu</div>
+            <div id="menunggu-list" class="queue-list">
+              <div class="empty-block">Tidak ada antrean menunggu.</div>
+            </div>
+          </div>
+
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Lembar Rekam Kunjungan</h2>
+                <p class="sub">Simpan ke SQLite &amp; otomatis ubah status antrean menjadi <code>selesai</code>.</p>
+              </div>
+              <button id="btn-fill-sample-rekam" class="btn btn-quiet btn-xs" type="button">Isi Contoh</button>
+            </div>
+
+            <div id="selected-antrean-banner" class="selected-bar">
+              Pilih antrean berstatus <strong>dipanggil</strong> di panel kiri (klik <em>Periksa</em>).
+            </div>
+
+            <form id="form-kunjungan" class="form-grid mt-14">
+              <input type="hidden" id="kunjungan-antrean-id" required />
+              <div class="row-2">
+                <label class="field">
+                  <span>Dokter Pemeriksa *</span>
+                  <input id="kunjungan-dokter" class="control" type="text" required placeholder="dr. Sari Wulandari" />
+                </label>
+                <label class="field">
+                  <span>Kode ICD-10</span>
+                  <input id="kunjungan-icd" class="control mono" type="text" placeholder="J06.9" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Diagnosa *</span>
+                <input id="kunjungan-diagnosa" class="control" type="text" required placeholder="Infeksi saluran pernapasan atas" />
+              </label>
+              <label class="field">
+                <span>Anamnesis / Keluhan</span>
+                <textarea id="kunjungan-anamnesis" class="control" rows="2" placeholder="Demam 3 hari, batuk, pilek"></textarea>
+              </label>
+              <div class="row-3">
+                <label class="field">
+                  <span>Tekanan Darah</span>
+                  <input id="kunjungan-td" class="control mono" type="text" placeholder="120/80" />
+                </label>
+                <label class="field">
+                  <span>Suhu (°C)</span>
+                  <input id="kunjungan-suhu" class="control mono" type="number" step="0.1" placeholder="37.5" />
+                </label>
+                <label class="field">
+                  <span>Berat (kg)</span>
+                  <input id="kunjungan-bb" class="control mono" type="number" step="0.1" placeholder="62" />
+                </label>
+              </div>
+              <div class="row-2">
+                <label class="field">
+                  <span>Tindakan</span>
+                  <input id="kunjungan-tindakan" class="control" type="text" placeholder="Pemeriksaan fisik" />
+                </label>
+                <label class="field">
+                  <span>Resep Obat</span>
+                  <input id="kunjungan-resep" class="control" type="text" placeholder="Paracetamol 500mg 3x1" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Catatan</span>
+                <input id="kunjungan-catatan" class="control" type="text" placeholder="Istirahat cukup, kontrol 3 hari bila belum membaik" />
+              </label>
+              <div class="form-foot">
+                <button id="btn-submit-kunjungan" class="btn btn-primary" type="submit" disabled>Simpan Rekam &amp; Selesaikan</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="sheet mt-24">
+          <div class="sheet-head">
+            <div>
+              <h2>Catatan Rekam Kunjungan (SQLite Lokal)</h2>
+              <p class="sub">Menyimpan snapshot pasien &amp; poli. Menghapus rekam mengembalikan status antrean ke <code>dipanggil</code>.</p>
+            </div>
+            <label class="check-row">
+              <input type="checkbox" id="kunjungan-all-dates" />
+              <span>Semua tanggal</span>
+            </label>
+          </div>
+          <div class="table-scroll">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>Antrean</th>
+                  <th>Pasien</th>
+                  <th>Poli &amp; Dokter</th>
+                  <th>Diagnosa &amp; Resep</th>
+                  <th>Vital</th>
+                  <th class="col-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="kunjungan-tbody">
+                <tr><td colspan="6" class="empty-row">Memuat rekam kunjungan...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: LOG INTEGRASI -->
+      <section id="tab-monitor" class="panel">
+        <div class="summary-bar">
+          <div class="summary-cell">
+            <span class="summary-label">Total Request</span>
+            <strong id="log-total" class="summary-num">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Berhasil (2xx)</span>
+            <strong id="log-ok" class="summary-num accent-ok">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Error / Timeout</span>
+            <strong id="log-err" class="summary-num accent-signal">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Rata-rata Latensi</span>
+            <strong id="log-latency" class="summary-num">0 ms</strong>
+          </div>
+        </div>
+
+        <div class="sheet">
+          <div class="sheet-head">
+            <div>
+              <h2>Telemetri HTTP Antar-Service (<code>GET /api/log-integrasi</code>)</h2>
+              <p class="sub">Bukti panggilan keluar dari Service Rekam lokal menuju Service Antrean.</p>
+            </div>
+            <div class="filter-group">
+              <a id="link-swagger-antrean" class="btn btn-quiet btn-sm" href="#" target="_blank" rel="noopener">Swagger Antrean</a>
+              <a id="link-swagger-rekam" class="btn btn-quiet btn-sm" href="#" target="_blank" rel="noopener">Swagger Rekam</a>
+              <button id="btn-refresh-logs" class="btn btn-ink btn-sm" type="button">Refresh Log</button>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Method</th>
+                  <th>URL Tujuan</th>
+                  <th>Status</th>
+                  <th>Durasi</th>
+                  <th>Waktu (WIB)</th>
+                </tr>
+              </thead>
+              <tbody id="logs-tbody">
+                <tr><td colspan="6" class="empty-row">Memuat log integrasi...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: KONEKSI -->
+  <div id="modal-settings" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-settings-title">
+    <div class="modal-backdrop" data-close="modal-settings"></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-settings-title">Pengaturan Koneksi Service</h3>
+        <button class="btn btn-quiet btn-xs" data-close="modal-settings" type="button">Tutup</button>
+      </div>
+      <form id="form-settings" class="form-grid">
+        <label class="field">
+          <span>URL Service Antrean</span>
+          <input id="cfg-antrean-url" class="control mono" type="url" required placeholder="https://tugas-besar-sistem-terintegrasi-kel.vercel.app" />
+        </label>
+        <div class="filter-group">
+          <button id="preset-vercel" class="btn btn-quiet btn-xs" type="button">Vercel Cloud</button>
+          <button id="preset-local-antrean" class="btn btn-quiet btn-xs" type="button">Lokal :3000</button>
+        </div>
+        <label class="field">
+          <span>API Key (<code>x-api-key</code>)</span>
+          <input id="cfg-api-key" class="control mono" type="password" placeholder="Masukkan API_KEY" />
+        </label>
+        <label class="check-row">
+          <input type="checkbox" id="toggle-show-key" />
+          <span>Tampilkan API Key</span>
+        </label>
+        <label class="field">
+          <span>URL Service Rekam Kunjungan</span>
+          <input id="cfg-rekam-url" class="control mono" type="url" required placeholder="http://localhost:4000" />
+        </label>
+        <div class="form-foot">
+          <button id="btn-reset-settings" class="btn btn-quiet btn-sm" type="button">Reset Default</button>
+          <button class="btn btn-primary btn-sm" type="submit">Simpan &amp; Uji</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: RIWAYAT GABUNGAN -->
+  <div id="modal-riwayat" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-riwayat-title">
+    <div class="modal-backdrop" data-close="modal-riwayat"></div>
+    <div class="modal-box modal-lg">
+      <div class="modal-head">
+        <div>
+          <h3 id="modal-riwayat-title">Riwayat Kunjungan Pasien</h3>
+          <p class="sub">Gabungan biodata (Service Antrean) + rekam medis (Service Rekam SQLite).</p>
+        </div>
+        <button class="btn btn-quiet btn-xs" data-close="modal-riwayat" type="button">Tutup</button>
+      </div>
+      <div id="riwayat-content">Memuat...</div>
+    </div>
+  </div>
+
+  <!-- MODAL: EDIT REKAM -->
+  <div id="modal-edit-kunjungan" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-edit-title">
+    <div class="modal-backdrop" data-close="modal-edit-kunjungan"></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-edit-title">Ubah Data Medis</h3>
+        <button class="btn btn-quiet btn-xs" data-close="modal-edit-kunjungan" type="button">Tutup</button>
+      </div>
+      <form id="form-edit-kunjungan" class="form-grid">
+        <input type="hidden" id="edit-kunjungan-id" />
+        <label class="field">
+          <span>Diagnosa</span>
+          <input id="edit-diagnosa" class="control" type="text" required />
+        </label>
+        <div class="row-2">
+          <label class="field">
+            <span>Kode ICD-10</span>
+            <input id="edit-icd" class="control mono" type="text" />
+          </label>
+          <label class="field">
+            <span>Tindakan</span>
+            <input id="edit-tindakan" class="control" type="text" />
+          </label>
+        </div>
+        <label class="field">
+          <span>Resep Obat</span>
+          <textarea id="edit-resep" class="control" rows="2"></textarea>
+        </label>
+        <label class="field">
+          <span>Catatan</span>
+          <input id="edit-catatan" class="control" type="text" />
+        </label>
+        <div class="form-foot">
+          <button class="btn btn-quiet btn-sm" data-close="modal-edit-kunjungan" type="button">Batal</button>
+          <button class="btn btn-primary btn-sm" type="submit">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container" class="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

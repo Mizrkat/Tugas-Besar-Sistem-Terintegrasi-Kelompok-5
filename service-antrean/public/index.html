@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Service Antrean — Klinik / Puskesmas</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <aside class="rail">
+      <div class="rail-brand">
+        <div class="rail-code">KLINIK · SERVICE 01</div>
+        <div class="rail-name">Antrean Loket</div>
+        <div class="rail-meta">Poli · Pasien · Nomor Harian</div>
+      </div>
+
+      <nav class="rail-nav" aria-label="Menu Service Antrean">
+        <button class="nav-item active" data-tab="board" type="button">
+          <span class="nav-num">01</span>
+          <span>Layar Antrean</span>
+        </button>
+        <button class="nav-item" data-tab="loket" type="button">
+          <span class="nav-num">02</span>
+          <span>Loket &amp; Tiket</span>
+        </button>
+        <button class="nav-item" data-tab="pasien" type="button">
+          <span class="nav-num">03</span>
+          <span>Data Pasien</span>
+        </button>
+        <button class="nav-item" data-tab="poli" type="button">
+          <span class="nav-num">04</span>
+          <span>Master Poli</span>
+        </button>
+      </nav>
+
+      <div class="rail-footer">
+        <div class="rail-status">
+          <span id="health-dot" class="sq-dot"></span>
+          <div>
+            <div class="rail-status-title">Service Antrean</div>
+            <div id="health-meta" class="rail-status-sub">memeriksa...</div>
+          </div>
+        </div>
+
+        <div class="rail-controls">
+          <label class="rail-field">
+            <span>Tanggal (WIB)</span>
+            <input id="global-date" type="date" />
+          </label>
+          <div class="rail-btn-row">
+            <button id="btn-apikey" class="rail-btn" type="button">API Key</button>
+            <a class="rail-btn" href="/docs" target="_blank" rel="noopener">Swagger</a>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="page-head">
+        <div>
+          <div id="page-kicker" class="kicker">DISPLAY RUANG TUNGGU</div>
+          <h1 id="page-title" class="page-title">Layar Pemanggilan Antrean</h1>
+        </div>
+        <div class="head-right">
+          <div class="clock-block">
+            <div id="live-clock" class="clock-time">--:--:--</div>
+            <div id="live-date" class="clock-date">Memuat...</div>
+          </div>
+          <button id="btn-autorefresh" class="btn btn-quiet btn-sm" type="button">Auto 5d: ON</button>
+          <button id="btn-refresh" class="btn btn-quiet btn-sm" type="button">Muat Ulang</button>
+          <button id="btn-tv" class="btn btn-ink btn-sm" type="button">Layar Penuh</button>
+        </div>
+      </header>
+
+      <div id="auth-notice" class="notice notice-warn hidden">
+        <div>
+          <strong>API Key dibutuhkan.</strong> Endpoint <code>/api/*</code> dilindungi header <code>x-api-key</code>.
+        </div>
+        <button id="btn-open-key-inline" class="btn btn-ink btn-sm" type="button">Masukkan API Key</button>
+      </div>
+
+      <div id="error-notice" class="notice notice-err hidden"></div>
+
+      <!-- TAB 01: LAYAR ANTREAN -->
+      <section id="tab-board" class="panel active">
+        <div class="summary-bar">
+          <div class="summary-cell">
+            <span class="summary-label">Menunggu</span>
+            <strong id="stat-menunggu" class="summary-num">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Dipanggil</span>
+            <strong id="stat-dipanggil" class="summary-num accent-signal">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Selesai</span>
+            <strong id="stat-selesai" class="summary-num accent-ok">0</strong>
+          </div>
+          <div class="summary-cell">
+            <span class="summary-label">Batal</span>
+            <strong id="stat-batal" class="summary-num accent-muted">0</strong>
+          </div>
+        </div>
+
+        <div id="board-grid" class="board-grid">
+          <div class="empty-block">Memuat daftar poli...</div>
+        </div>
+
+        <div class="sheet mt-24">
+          <div class="sheet-head">
+            <div>
+              <h2>Daftar Antrean Tanggal Terpilih</h2>
+              <p class="sub">Klik aksi di kolom kanan untuk memanggil, menyelesaikan, atau membatalkan antrean.</p>
+            </div>
+            <div class="filter-group">
+              <select id="filter-poli" class="control control-sm">
+                <option value="">Semua Poli</option>
+              </select>
+              <select id="filter-status" class="control control-sm">
+                <option value="">Semua Status</option>
+                <option value="menunggu">menunggu</option>
+                <option value="dipanggil">dipanggil</option>
+                <option value="selesai">selesai</option>
+                <option value="batal">batal</option>
+              </select>
+            </div>
+          </div>
+          <div class="table-scroll">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>Nomor</th>
+                  <th>Poli</th>
+                  <th>Pasien</th>
+                  <th>Keluhan</th>
+                  <th>Status</th>
+                  <th>Pukul</th>
+                  <th class="col-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="antrean-tbody">
+                <tr><td colspan="7" class="empty-row">Memuat data antrean...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 02: LOKET & TIKET -->
+      <section id="tab-loket" class="panel">
+        <div class="split-2">
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Ambil Nomor Antrean</h2>
+                <p class="sub"><code>POST /api/antrean</code> — nomor diurutkan otomatis per poli per hari.</p>
+              </div>
+            </div>
+            <form id="form-antrean" class="form-grid">
+              <label class="field">
+                <span>Pasien Terdaftar</span>
+                <select id="antrean-pasien" class="control" required>
+                  <option value="">-- Pilih pasien --</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Poli Tujuan</span>
+                <select id="antrean-poli" class="control" required>
+                  <option value="">-- Pilih poli --</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Keluhan Singkat</span>
+                <input id="antrean-keluhan" class="control" type="text" placeholder="Demam 3 hari, pusing" />
+              </label>
+              <div class="form-foot">
+                <button class="btn btn-primary" type="submit">Cetak Nomor Antrean</button>
+              </div>
+            </form>
+
+            <div id="slip-box" class="slip hidden">
+              <div class="slip-head">
+                <span>TIKET ANTREAN KLINIK</span>
+                <span id="slip-date" class="mono"></span>
+              </div>
+              <div id="slip-nomor" class="slip-nomor">A-001</div>
+              <div id="slip-meta" class="slip-meta"></div>
+            </div>
+          </div>
+
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Panggil Antrean Berikutnya</h2>
+                <p class="sub"><code>POST /api/antrean/panggil-berikutnya</code> — memilih nomor terkecil berstatus menunggu.</p>
+              </div>
+            </div>
+            <div class="call-row">
+              <select id="call-poli" class="control">
+                <option value="">-- Pilih poli --</option>
+              </select>
+              <button id="btn-call-next" class="btn btn-signal" type="button">Panggil Berikutnya</button>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="sheet-head">
+              <div>
+                <h2>Pendaftaran Cepat Pasien Baru</h2>
+                <p class="sub"><code>POST /api/pasien</code> — No. RM dibuat otomatis bila kosong.</p>
+              </div>
+              <button id="btn-sample-pasien" class="btn btn-quiet btn-xs" type="button">Isi Contoh</button>
+            </div>
+            <form id="form-pasien" class="form-grid">
+              <div class="row-2">
+                <label class="field">
+                  <span>Nama Lengkap *</span>
+                  <input id="pasien-nama" class="control" type="text" required placeholder="Budi Santoso" />
+                </label>
+                <label class="field">
+                  <span>NIK (16 digit)</span>
+                  <input id="pasien-nik" class="control mono" type="text" maxlength="16" pattern="[0-9]{16}" placeholder="3201010101900001" />
+                </label>
+              </div>
+              <div class="row-3">
+                <label class="field">
+                  <span>Jenis Kelamin *</span>
+                  <select id="pasien-jk" class="control" required>
+                    <option value="L">L — Laki-laki</option>
+                    <option value="P">P — Perempuan</option>
+                  </select>
+                </label>
+                <label class="field">
+                  <span>Tanggal Lahir</span>
+                  <input id="pasien-tgl" class="control mono" type="date" />
+                </label>
+                <label class="field">
+                  <span>No. HP</span>
+                  <input id="pasien-hp" class="control mono" type="text" placeholder="081234567890" />
+                </label>
+              </div>
+              <label class="field">
+                <span>Alamat</span>
+                <input id="pasien-alamat" class="control" type="text" placeholder="Jl. Merdeka No. 1, Bandung" />
+              </label>
+              <div class="form-foot">
+                <button class="btn btn-primary" type="submit">Simpan Pasien</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 03: DATA PASIEN -->
+      <section id="tab-pasien" class="panel">
+        <div class="sheet">
+          <div class="sheet-head">
+            <div>
+              <h2>Direktori Pasien</h2>
+              <p class="sub">Seluruh data pasien pada Service Antrean.</p>
+            </div>
+            <input id="search-pasien" class="control control-sm" type="search" placeholder="Cari nama, NIK, atau No. RM..." />
+          </div>
+          <div class="table-scroll">
+            <table class="ledger">
+              <thead>
+                <tr>
+                  <th>No. RM</th>
+                  <th>Nama Pasien</th>
+                  <th>NIK</th>
+                  <th>JK / Tgl Lahir</th>
+                  <th>Kontak &amp; Alamat</th>
+                  <th class="col-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="pasien-tbody">
+                <tr><td colspan="6" class="empty-row">Memuat data pasien...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 04: MASTER POLI -->
+      <section id="tab-poli" class="panel">
+        <div class="split-master">
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Tambah Poli Baru</h2>
+                <p class="sub">Kode 1–3 huruf dipakai sebagai prefix nomor antrean (misal <code>D</code> → <code>D-001</code>).</p>
+              </div>
+            </div>
+            <form id="form-poli" class="form-grid">
+              <label class="field">
+                <span>Kode Prefix *</span>
+                <input id="poli-kode" class="control mono" type="text" maxlength="3" required placeholder="D" />
+              </label>
+              <label class="field">
+                <span>Nama Poli *</span>
+                <input id="poli-nama" class="control" type="text" required placeholder="Poli Lansia" />
+              </label>
+              <div class="form-foot">
+                <button class="btn btn-primary" type="submit">Simpan Poli</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="sheet">
+            <div class="sheet-head">
+              <div>
+                <h2>Daftar Poli Aktif</h2>
+                <p class="sub">Poli yang masih dipakai antrean tidak dapat dihapus (HTTP 409).</p>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table class="ledger">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Kode</th>
+                    <th>Nama Poli</th>
+                    <th class="col-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody id="poli-tbody">
+                  <tr><td colspan="4" class="empty-row">Memuat poli...</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL API KEY -->
+  <div id="modal-key" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-key-title">
+    <div class="modal-backdrop" data-close="modal-key"></div>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modal-key-title">Autentikasi Header <code>x-api-key</code></h3>
+        <button class="btn btn-quiet btn-xs" data-close="modal-key" type="button">Tutup</button>
+      </div>
+      <form id="form-key" class="form-grid">
+        <label class="field">
+          <span>API Key Service Antrean</span>
+          <input id="input-api-key" class="control mono" type="password" placeholder="Kosongkan bila server lokal tanpa API_KEY" />
+        </label>
+        <label class="check-row">
+          <input id="show-key" type="checkbox" />
+          <span>Tampilkan kunci</span>
+        </label>
+        <div class="form-foot">
+          <button id="btn-clear-key" class="btn btn-quiet btn-sm" type="button">Hapus Kunci</button>
+          <button class="btn btn-primary btn-sm" type="submit">Simpan &amp; Muat Ulang</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-stack" class="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

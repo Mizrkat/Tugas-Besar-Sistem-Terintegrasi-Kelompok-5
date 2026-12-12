@@ -12,13 +12,18 @@ import poliRouter from './routes/poli.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const openapiPath = path.join(here, '..', 'openapi.yaml');
+const publicDir = path.join(here, '..', 'public');
 
 const app = express();
 app.use(cors());
 app.use(express.json());
+app.use(express.static(publicDir, { index: false }));
 
 app.get('/', (req, res) => {
-  res.json({ service: 'service-antrean', docs: '/docs', openapi: '/openapi.yaml', health: '/api/health' });
+  if (req.accepts(['html', 'json']) === 'html') {
+    return res.sendFile(path.join(publicDir, 'index.html'));
+  }
+  res.json({ service: 'service-antrean', ui: '/', docs: '/docs', openapi: '/openapi.yaml', health: '/api/health' });
 });
 
 app.get('/api/health', (req, res) => {

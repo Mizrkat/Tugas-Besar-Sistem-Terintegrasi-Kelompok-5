@@ -3,7 +3,7 @@
   "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
   "functions": {
     "api/index.js": {
-      "includeFiles": "openapi.yaml"
+      "includeFiles": "{openapi.yaml,public/**}"
     }
   }
 }

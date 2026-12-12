@@ -7,6 +7,7 @@
     "install:all": "npm --prefix service-antrean install && npm --prefix service-rekam install",
     "antrean": "npm --prefix service-antrean start",
     "rekam": "npm --prefix service-rekam start",
+    "ui": "node frontend/server.js",
     "test": "node --test tests/integration.test.mjs"
   },
   "engines": {
